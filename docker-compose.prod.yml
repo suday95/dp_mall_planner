@@ -1,0 +1,28 @@
+# Production overlay: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Public traffic arrives only through the Cloudflare Tunnel; nothing is published on public interfaces.
+services:
+  db:
+    restart: unless-stopped
+
+  backend:
+    ports: !override
+      - "127.0.0.1:8080:8080"   # reachable only from the server itself (or an SSH tunnel) for loading days
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set DJANGO_SECRET_KEY in .env}
+      ALLOWED_HOSTS: backend,localhost,127.0.0.1
+      CORS_ALLOW_ORIGIN: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN in .env}
+
+  frontend:
+    ports: !override
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./frontend/nginx.prod.conf:/etc/nginx/conf.d/default.conf:ro
+
+  cloudflared:
+    image: cloudflare/cloudflared:2025.9.1
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?set CLOUDFLARE_TUNNEL_TOKEN in .env}
+    depends_on:
+      - frontend
+    restart: unless-stopped
