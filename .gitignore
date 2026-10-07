@@ -11,3 +11,6 @@ results/
 node_modules/
 dist/
 .env
+
+# local-only compose overrides (e.g. exposing the DB to pgAdmin)
+docker-compose.override.yml
