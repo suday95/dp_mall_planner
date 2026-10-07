@@ -2,8 +2,8 @@
 
 Backend, database and owner dashboard for a mall that sells 50 products from small shelves backed by an unlimited warehouse. Given a full trading day up front, the system decides how every online order is split between shelf and warehouse so that the day's total cost is minimal, keeps a durable event-by-event ledger in PostgreSQL, and shows the owner a live and historical dashboard.
 
-**Live dashboard:** https://suggesting-sally-unit-driving.trycloudflare.com  
-**Live API (read-only):** https://suggesting-sally-unit-driving.trycloudflare.com/api/v1/days
+**Live dashboard:** https://dp-mall.sudaynandan95.workers.dev  
+**Live API (read-only):** https://dp-mall.sudaynandan95.workers.dev/api/v1/days
 
 <p>
   <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white">
@@ -332,10 +332,10 @@ The engine only receives a `decide` callable, and the HTTP layer never imports a
 
 | | |
 |---|---|
-| **Live dashboard** | https://suggesting-sally-unit-driving.trycloudflare.com |
-| **Live API (read-only)** | https://suggesting-sally-unit-driving.trycloudflare.com/api/v1/health, https://suggesting-sally-unit-driving.trycloudflare.com/api/v1/days |
+| **Live dashboard** | https://dp-mall.sudaynandan95.workers.dev |
+| **Live API (read-only)** | https://dp-mall.sudaynandan95.workers.dev/api/v1/health, https://dp-mall.sudaynandan95.workers.dev/api/v1/days |
 | **Hosting** | AWS EC2 (`t3.small`, Ubuntu 24.04, Mumbai), running the same `docker compose` stack |
-| **Public access** | Cloudflare Tunnel (HTTPS, outbound-only connection from the server) |
+| **Public access** | Cloudflare Worker on a free `workers.dev` subdomain ([`deploy/cloudflare-worker.js`](deploy/cloudflare-worker.js)) → Cloudflare Tunnel (HTTPS, outbound-only connection from the server) |
 
 The server runs `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`. The production overlay ([`docker-compose.prod.yml`](docker-compose.prod.yml)):
 
@@ -343,7 +343,7 @@ The server runs `docker compose -f docker-compose.yml -f docker-compose.prod.yml
 - makes the public API **read-only** ([`frontend/nginx.prod.conf`](frontend/nginx.prod.conf)): `GET` requests pass, any `POST` from the internet gets `403`, so visitors cannot load or replay days. Days are replayed on the server itself against `127.0.0.1:8080`;
 - reads secrets (`POSTGRES_PASSWORD`, `DJANGO_SECRET_KEY`) from a server-only `.env` ([`.env.production.example`](.env.production.example)).
 
-The address is a Cloudflare quick tunnel, so it changes if the tunnel container is recreated. With a domain on Cloudflare, the `cloudflared` service in the overlay runs a named tunnel instead (`CLOUDFLARE_TUNNEL_TOKEN`).
+Request path: browser → Cloudflare Worker (stable name, refuses non-GET requests, marks API responses `no-store`) → Cloudflare quick tunnel → nginx on the server → backend. The tunnel's own address changes only if its container is recreated; the Worker's `ORIGIN` constant is then the single line to update. With a domain on Cloudflare, the `cloudflared` service in the overlay runs a named tunnel instead (`CLOUDFLARE_TUNNEL_TOKEN`).
 
 ---
 
@@ -396,7 +396,9 @@ The summary's `items[]` also carries `name`, `category` and `initial_shelf_qty`,
 ```
 .
 ├── docker-compose.yml          db (PostgreSQL 16), backend (:8080), frontend (:3000)
-├── .env.example
+├── .env.example, .env.production.example
+├── docker-compose.prod.yml     production overlay (localhost-only ports, read-only public API, tunnel)
+├── deploy/cloudflare-worker.js  public entry point on workers.dev
 ├── backend/
 │   ├── config/                 settings, URL root, ASGI entry point
 │   ├── mall/
