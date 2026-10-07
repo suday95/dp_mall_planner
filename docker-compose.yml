@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-mall}
+      POSTGRES_USER: ${POSTGRES_USER:-mall}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mall}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    # 5432 deliberately not published: avoids clashing with a Postgres already running on the host.
+
+  backend:
+    build: ./backend
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-mall}
+      POSTGRES_USER: ${POSTGRES_USER:-mall}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mall}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-insecure-key}
+      POLICY: ${POLICY:-dp_optimal}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
