@@ -179,30 +179,30 @@ Measured during a native `--rate 0` replay (about 950 events/s): clicks on the s
 
 For one item with shelf capacity $C$, price $p$, refill cost per unit $r$ and online pull cost per unit $o$, take its lines $1..n$ in `seq` order. The state is the shelf level $S \in [1, C]$; the only decision is $y$, the units an online line takes from the shelf. The planner solves the exact offline problem by backward induction on the cost-to-go $V_i(S)$:
 
-$$
-\operatorname{settle}(S') =
+```math
+\mathrm{settle}(S') =
 \begin{cases}
-(C \cdot r,\ C) & \text{if } S' = 0 \quad \text{(refill)}\\
-(0,\ S') & \text{otherwise}
+(C \cdot r,\; C) & \text{if } S' = 0 \text{ (refill)} \\
+(0,\; S') & \text{otherwise}
 \end{cases}
-\qquad V_{n+1}(S) = 0
-$$
+\qquad\qquad V_{n+1}(S) = 0
+```
 
-Walk-in line with quantity $q$ (no decision):
+Walk-in line with quantity $q$ (no decision), where $(c, S_2) = \mathrm{settle}(S - q)$:
 
-$$
+```math
 V_i(S) =
 \begin{cases}
-c + V_{i+1}(S_2), \ \ (c, S_2) = \operatorname{settle}(S-q) & \text{if } q \le S\\
-q \cdot p + V_{i+1}(S) & \text{if } q > S \ \ \text{(line lost, no refill)}
+c + V_{i+1}(S_2) & \text{if } q \le S \\
+q \cdot p + V_{i+1}(S) & \text{if } q > S \text{ (line lost, no refill)}
 \end{cases}
-$$
+```
 
-Online line with quantity $q$:
+Online line with quantity $q$, where $(c, S_2) = \mathrm{settle}(S - y)$:
 
-$$
-V_i(S) = \min_{0 \le y \le \min(q, S)} \Big[(q - y)\,o + c + V_{i+1}(S_2)\Big], \qquad (c, S_2) = \operatorname{settle}(S - y)
-$$
+```math
+V_i(S) = \min_{0 \le y \le \min(q,\, S)} \Big[ (q - y) \cdot o + c + V_{i+1}(S_2) \Big]
+```
 
 The item's optimum is $V_1(C)$ and the day's optimum is the sum over items. Because walk-in outcomes are fully determined by $S$, the future depends only on $(i, S)$, and the whole day is known at load time, this recursion is exact: no policy can achieve a lower cost under the rules.
 
