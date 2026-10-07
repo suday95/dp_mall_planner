@@ -1,0 +1,13 @@
+# organiser bundle + planning notes contain the competition name: never commit / zip
+mall-task/
+.claude/
+CLAUDE.md
+.DS_Store
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+results/
+node_modules/
+dist/
+.env
