@@ -2,6 +2,9 @@
 
 Backend, database and owner dashboard for a mall that sells 50 products from small shelves backed by an unlimited warehouse. Given a full trading day up front, the system decides how every online order is split between shelf and warehouse so that the day's total cost is minimal, keeps a durable event-by-event ledger in PostgreSQL, and shows the owner a live and historical dashboard.
 
+**Live dashboard:** https://suggesting-sally-unit-driving.trycloudflare.com  
+**Live API (read-only):** https://suggesting-sally-unit-driving.trycloudflare.com/api/v1/days
+
 <p>
   <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white">
   <img alt="Django 5.2" src="https://img.shields.io/badge/Django-5.2_(ASGI)-092E20?logo=django&logoColor=white">
@@ -327,7 +330,20 @@ The engine only receives a `decide` callable, and the HTTP layer never imports a
 
 ## 5. Deployment
 
-Not deployed yet. The stack is self-contained (no external services or CDNs at runtime) and needs only Docker.
+| | |
+|---|---|
+| **Live dashboard** | https://suggesting-sally-unit-driving.trycloudflare.com |
+| **Live API (read-only)** | https://suggesting-sally-unit-driving.trycloudflare.com/api/v1/health, https://suggesting-sally-unit-driving.trycloudflare.com/api/v1/days |
+| **Hosting** | AWS EC2 (`t3.small`, Ubuntu 24.04, Mumbai), running the same `docker compose` stack |
+| **Public access** | Cloudflare Tunnel (HTTPS, outbound-only connection from the server) |
+
+The server runs `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build`. The production overlay ([`docker-compose.prod.yml`](docker-compose.prod.yml)):
+
+- binds the backend and dashboard to `127.0.0.1` only and publishes nothing else; the AWS security group opens no web ports, because all public traffic arrives through the tunnel;
+- makes the public API **read-only** ([`frontend/nginx.prod.conf`](frontend/nginx.prod.conf)): `GET` requests pass, any `POST` from the internet gets `403`, so visitors cannot load or replay days. Days are replayed on the server itself against `127.0.0.1:8080`;
+- reads secrets (`POSTGRES_PASSWORD`, `DJANGO_SECRET_KEY`) from a server-only `.env` ([`.env.production.example`](.env.production.example)).
+
+The address is a Cloudflare quick tunnel, so it changes if the tunnel container is recreated. With a domain on Cloudflare, the `cloudflared` service in the overlay runs a named tunnel instead (`CLOUDFLARE_TUNNEL_TOKEN`).
 
 ---
 
